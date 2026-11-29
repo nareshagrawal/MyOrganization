@@ -1,90 +1,88 @@
 # MyOrganization
 
-### Maintainer
+**A team workspace web app on the MERN stack.** People sign in with Google, join an organization, and share an org chart, a calendar of events, sticky notes and real-time chat.
 
-<table>
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>NUID</th>
-      </tr>
-    </thead>
-    <tbody>
-         <tr>
-            <td>Naresh Agrawal</td>
-            <td>1054600 </td>
-        </tr>
-    </tbody>
-</table>
+> Team final project for Northeastern University's INFO 6150 web development course (Spring 2021).
 
-### Objective
+## Features
 
-Create a MyOrganization react application using the nodejs REST API
+| Feature | How it's built |
+| --- | --- |
+| Google sign-in | `react-google-login` on the client. The server verifies the ID token with `google-auth-library` on protected API routes ([`server/api/middleware/Oauth.js`](server/api/middleware/Oauth.js)). |
+| Organizations | Create an organization. Nodemailer emails its organization ID to the address it was registered with. |
+| Org chart | Interactive hierarchy rendered with `d3-org-chart` |
+| Calendar | Drag-and-drop calendar of events (`react-big-calendar`), backed by the events API |
+| Sticky notes | Personal notes stored per user |
+| Chat | Real-time conversations over Socket.IO, with contacts and conversation list |
 
-### Technology Stack
+```mermaid
+flowchart TD
+    subgraph web["React web app (Redux store)"]
+        app["App"] --> login["Login: Google sign-in"]
+        login --> dash["Dashboard"]
+        dash --> nav["Navigation"]
+        dash --> profile["UserProfile"]
+        dash --> notes["StickyNotes"]
+        dash --> chat["Chat"]
+        chat --> contacts["Contacts"]
+        chat --> convs["Conversations"]
+        dash --> cal["Calendar"]
+        cal --> evf["EventForm"]
+        dash --> org["OrgChart"]
+        org --> tree["OrgChartTree (d3-org-chart)"]
+    end
 
-- React
-- HTML
-- SCSS
-- Nodejs
-- Express
-- JavaScript
-- MongoDB
-
-### Prerequisites
-
-- Node.js
-- MongoDB
-- npm
-- IDE
-
-### Component Architecture
-
-![Alt text](MyOrg.png?raw=true "Page view")
-
-
-### Running application locally
-
-- Clone the repository
-
-```
-$ git clone git@github.com:neu-mis-info6150-spring-2021/final-project-runtime-terror.git
+    web <-->|"REST + Google ID token"| api["Express API<br/>controllers, services, models"]
+    web <-->|"Socket.IO: send-message"| api
+    api --> mongo[("MongoDB")]
+    api -->|"verify ID token"| google[["Google Identity"]]
+    api -->|"organization email"| mail[["Gmail via Nodemailer"]]
 ```
 
-- Navigate to `webapp` folder to run frontend stack
+## Architecture
 
-```
-$ cd webapp
-$ npm install
-$ npm start
-```
+| Layer | Stack |
+| --- | --- |
+| [`webapp`](webapp) | React 17 · Redux · React Context · SCSS · Socket.IO client |
+| [`server`](server) | Node.js · Express REST API (controllers → services → Mongoose models) · Socket.IO · Babel |
+| Data | MongoDB: users, organizations, events, sticky notes, conversations |
 
-The frontend stack should be running and listening for HTTP requests on port 3000 on localhost.
-http://localhost:3000/
+## Running locally
 
-- Navigate to `server` folder to run backend stack
+Prerequisites: Node.js, npm and a local MongoDB on port 27017.
 
-```
-$ cd server
-$ npm install
-```
-
-- For Development enviroment
-
-```
-$ npm run watch:dev
+```bash
+git clone https://github.com/nareshagrawal/MyOrganization.git
+cd MyOrganization
 ```
 
-- For Production enviroment
+**API** (http://localhost:8081):
 
+```bash
+cd server
+npm install
+export CLIENTID=<google-oauth-client-id>        # to verify Google ID tokens
+export GMAILID=<sender-gmail-address>           # for organization emails
+export GMAILPASS=<gmail-app-password>
+npm run watch:dev                               # or: npm run dev / npm run prod
 ```
-$ npm run watch:prod
+
+**Web app** (http://localhost:3000):
+
+```bash
+cd webapp
+npm install
+npm start
 ```
 
-The backend stack should be running and listening for HTTP requests on port 8081 on localhost.
-http://localhost:8081/
+Create `webapp/src/apiGoogleconfig.json` (git-ignored) containing `{ "clientId": "<google-oauth-client-id>" }`, and add `http://localhost:3000` as an authorized JavaScript origin for that client in Google Cloud.
 
-The mogngodb running on port 27017 on localhost.
-http://localhost:27017/
+No secrets are committed. The server reads them from environment variables. The Google OAuth *client ID* is a public identifier by design.
 
-<b>Note</b>: Detailed README will find in respective folders
+## Tech stack
+
+React · Redux · SCSS · Node.js · Express · MongoDB (Mongoose) · Socket.IO · Google Identity · Nodemailer · d3-org-chart
+
+## License
+
+[MIT](LICENSE)
